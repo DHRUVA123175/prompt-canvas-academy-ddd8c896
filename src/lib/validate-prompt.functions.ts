@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { generateText } from "ai";
 import { z } from "zod";
-import { createLovableAiGatewayProvider } from "./ai-gateway.server";
+import { resolveAiProvider } from "./ai-gateway.server";
 import { getDay } from "./curriculum";
 
 const InputSchema = z.object({
@@ -15,11 +15,15 @@ export const validatePrompt = createServerFn({ method: "POST" })
     const day = getDay(data.dayNumber);
     if (!day) throw new Error("Unknown day");
 
-    const key = process.env.LOVABLE_API_KEY;
-    if (!key) throw new Error("Missing LOVABLE_API_KEY");
-
-    const gateway = createLovableAiGatewayProvider(key);
-    const model = gateway("google/gemini-2.5-flash");
+    let model;
+    try {
+      ({ model } = resolveAiProvider());
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(
+        `AI provider not configured: ${msg}. See README — the default is local Ollama (free, open-source).`,
+      );
+    }
 
     const sessionContext = `SESSION CONTEXT (Day ${day.dayNumber} — ${day.theme})
 Domain: ${day.domain}
@@ -74,7 +78,11 @@ ${data.prompt}
       const msg = err instanceof Error ? err.message : String(err);
       if (msg.includes("429")) throw new Error("Rate limited — try again in a moment.");
       if (msg.includes("402"))
-        throw new Error("AI credits exhausted for this workspace. Add credits to continue.");
+        throw new Error("AI credits exhausted. Switch to local Ollama (free) — see README.");
+      if (msg.includes("ECONNREFUSED") || msg.toLowerCase().includes("fetch failed"))
+        throw new Error(
+          "Can't reach the AI provider. If you're using local Ollama, make sure it's running (`ollama serve`) and the model is pulled (`ollama pull llama3.2`).",
+        );
       throw new Error(`Validation failed: ${msg}`);
     }
   });
