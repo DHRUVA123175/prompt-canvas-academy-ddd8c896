@@ -187,10 +187,6 @@ Please keep PRs small and focused. Run `bun run dev` before you push.
 - **[zustand](https://github.com/pmndrs/zustand)** — client state + persistence.
 - **[Ollama](https://ollama.com/)** / any OpenAI-compatible API — the model layer.
 
-## License
-
-MIT — go make people better at prompting.
-
 ## Deploying
 
 The app is a TanStack Start (React + Vite) project. It runs on Node,
